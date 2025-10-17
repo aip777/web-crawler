@@ -1,0 +1,40 @@
+version: '3.8'
+
+services:
+  mongodb:
+    image: mongo:6.0
+    container_name: books_crawler_mongodb
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongodb_data:/data/db
+    environment:
+      MONGO_INITDB_DATABASE: books_crawler
+    networks:
+      - crawler_network
+
+  api:
+    build: .
+    container_name: books_crawler_api
+    ports:
+      - "8000:8000"
+    depends_on:
+      - mongodb
+    environment:
+      - MONGODB_URL=mongodb://mongodb:27017
+      - MONGODB_DB_NAME=books_crawler
+    env_file:
+      - .env
+    volumes:
+      - ./crawler:/app/crawler
+      - ./logs:/app/logs
+    networks:
+      - crawler_network
+    command: uvicorn crawler.api.main:app --host 0.0.0.0 --port 8000 --reload
+
+volumes:
+  mongodb_data:
+
+networks:
+  crawler_network:
+    driver: bridge
